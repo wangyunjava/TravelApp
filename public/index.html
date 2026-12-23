@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/globe-stand-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/globe-stand-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=20">
+<link rel="stylesheet" href="/style.css?v=22">
 <link rel="author" href="/credits.txt">
 <header>
   <h1><button id="dataOpen" aria-haspopup="dialog" title="双击打开数据操作"><img src="/globe-stand-192.png" alt="">足迹</button></h1>
@@ -43,6 +43,7 @@
         <div><strong id="countryTotal"></strong>国家和地区</div><div><strong id="cityTotal"></strong>城市</div>
         <div><strong id="continentTotal"></strong>大洲</div><div><strong id="zoneTotal"></strong>时区</div>
       </div>
+      <button id="cardOpen" aria-haspopup="dialog"><i data-lucide="image-plus"></i>生成地图卡片</button>
     </div>
     <div class="profileBody">
       <div><h3>探索进度</h3><div id="progressRows"></div><p id="progressNote"></p></div>
@@ -58,6 +59,15 @@
   <button id="listTab" aria-controls="listView" aria-pressed="false"><i data-lucide="list"></i>列表</button>
   <button id="profileTab" aria-controls="profileView" aria-pressed="false"><i data-lucide="user-round"></i>我的</button>
 </nav>
+<dialog id="cardPanel" aria-labelledby="cardTitle">
+  <div class="dataHeading"><h3 id="cardTitle">足迹地图卡片</h3><button id="cardClose" aria-label="关闭" title="关闭"><i data-lucide="x"></i></button></div>
+  <div class="cardOptions">
+    <div role="group" aria-label="地图"><label><input type="radio" name="scope" value="CHN" checked>中国</label><label><input type="radio" name="scope" value="world">世界</label></div>
+    <div role="group" aria-label="配色"><label><input type="radio" name="theme" value="forest" checked>松绿</label><label><input type="radio" name="theme" value="paper">暖白</label></div>
+  </div>
+  <div class="cardPreview"><span id="cardStatus" role="status"></span><img id="cardImage" hidden alt=""></div>
+  <a id="cardSave" hidden download><i data-lucide="download"></i>保存图片</a>
+</dialog>
 <dialog id="homePanel" aria-labelledby="homeTitle">
   <div class="dataHeading"><h3 id="homeTitle">选择家乡</h3><button id="homeClose" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <label><i data-lucide="search"></i><input id="homeQuery" type="search" placeholder="搜索城市" aria-label="搜索家乡" autofocus></label>
@@ -77,5 +87,5 @@
   <p id="dataStatus" role="status"></p>
   <p id="offlineStatus" role="status">正在准备离线缓存…</p>
 </dialog>
-<script src="/app.js?v=21" defer></script>
+<script src="/app.js?v=22" defer></script>
 </html>

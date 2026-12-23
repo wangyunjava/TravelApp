@@ -18,6 +18,12 @@ In China, visiting a city lights up its province. In the world view, visiting a 
 
 Distances are approximate straight-line distances based on city coordinates or regional centers. Time zone totals use current UTC offsets, not the offsets on the dates of your trips.
 
+## Save a map card
+
+In **我的** (Profile), select **生成地图卡片**. Choose China or the world, then pick **松绿** (forest green) or **暖白** (warm white). Select **保存图片** to download a 1080 x 1350 PNG.
+
+The image is generated on your device. It shows highlighted provinces or countries, summary counts, and the local date. It does not include your hometown or a list of individual cities.
+
 ## Offline use
 
 Open the app online first. It caches the main interface and overview maps, then downloads detailed maps in the background. Double-click or double-tap **足迹** in the header to check the status. When it reads **离线就绪 · 全部地图已缓存**, you can reopen the app, browse maps, and record visits offline.

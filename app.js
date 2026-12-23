@@ -3,8 +3,9 @@ import cityLabels from './city-labels.json'
 import cityOrder from './city-order.json'
 import citySearch from './city-search.json'
 import retiredPlaces from './retired-places.json'
-import {createIcons,Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight} from 'lucide'
-createIcons({icons:{Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight}})
+import {travelCard} from './travel-card.js'
+import {createIcons,Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus} from 'lucide'
+createIcons({icons:{Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus}})
 const get=id=>document.getElementById(id)
 const svg=select('#atlas'), layer=svg.select('g')
 const search=get('search'),list=get('list'),tip=get('tip')
@@ -374,6 +375,32 @@ get('homeOpen').onclick=()=>{
 get('homeQuery').oninput=showHomeResults
 get('homeClear').onclick=()=>setHome(null)
 get('homeClose').onclick=()=>get('homePanel').close()
+const cardPanel=get('cardPanel')
+let cardVersion=0
+async function previewCard(cities,countries){
+  const version=++cardVersion
+  const scope=cardPanel.querySelector('input[name=scope]:checked').value
+  const china=scope==='CHN'
+  const theme=cardPanel.querySelector('input[name=theme]:checked').value
+  const image=get('cardImage'),status=get('cardStatus'),saveLink=get('cardSave')
+  image.hidden=saveLink.hidden=true
+  status.textContent='正在生成…'
+  try{
+    const regions=await query(scope)
+    if(version!==cardVersion||!cardPanel.open) return
+    const marked=new Set((china?catalog.CHN.filter(item=>visited('CHN',item)):countries).map(item=>item.id))
+    const metrics=china?
+      [['省级地区',marked.size],['城市',cities.filter(city=>city.china).length],['点亮比例',`${Math.round(100*marked.size/catalog.CHN.length)}%`]]:
+      [['国家和地区',marked.size],['城市',cities.length],['大洲',new Set(countries.map(item=>item.group)).size]]
+    image.src=travelCard(scope,theme,regions,marked,metrics)
+    image.alt=metrics.map(([label,value])=>`${label} ${value}`).join('，')
+    saveLink.href=image.src
+    saveLink.download=china?'我的中国足迹.png':'我的世界足迹.png'
+    status.textContent=''
+    saveLink.hidden=image.hidden=false
+  }catch{status.textContent='地图加载失败，请重新打开卡片。'}
+}
+get('cardClose').onclick=()=>cardPanel.close()
 async function renderProfile(){
   const version=++profileVersion
   if(!profileCities) profileCities=profileCatalog()
@@ -389,6 +416,13 @@ async function renderProfile(){
     return true
   })
   const countries=catalog.world.filter(country=>count(country.id)>0)
+  cardPanel.onchange=()=>previewCard(cities,countries)
+  get('cardOpen').onclick=()=>{
+    cardPanel.querySelector(`input[value="${root}"]`).checked=true
+    cardPanel.showModal()
+    previewCard(cities,countries)
+  }
+  if(cardPanel.open) previewCard(cities,countries)
   const provinces=catalog.CHN.filter(item=>visited('CHN',item)).length
   get('countryTotal').textContent=countries.length
   get('worldPercent').textContent=`${+(100*countries.length/catalog.world.length).toFixed(1)}%`

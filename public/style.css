@@ -7,7 +7,23 @@ header{display:grid;grid-template-columns:1fr auto 1fr;padding:15px 28px;border-
 h1{gap:12px;font-size:21px}
 h1 img{width:44px;height:44px;border-radius:10px}
 #dataOpen{gap:inherit;padding:0;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#dataPanel,#homePanel{width:min(380px,92vw);padding:18px 22px;border:1px solid var(--line);border-radius:8px;color:var(--ink);box-shadow:0 16px 60px #13352f30}
+#dataPanel,#homePanel,#cardPanel{width:min(380px,92vw);padding:18px 22px;border:1px solid var(--line);border-radius:8px;color:var(--ink);box-shadow:0 16px 60px #13352f30}
+#cardOpen{margin:18px auto 0;padding:8px 16px;color:#fff;border:1px solid #ffffff80}
+#cardPanel{width:min(440px,94vw);padding:12px 16px 16px;max-height:94dvh}
+#cardPanel h3{margin:0}
+.cardOptions,.cardOptions>div,#cardSave{display:flex;align-items:center;justify-content:center;gap:8px}
+.cardOptions{margin:8px 0 12px;flex-wrap:wrap}
+.cardOptions>div{background:#edf5f1;border-radius:6px;padding:3px;flex:1;gap:0}
+#cardPanel label{display:flex;align-items:center;justify-content:center;position:relative;flex:1;margin:0;padding:8px 4px;white-space:nowrap;gap:4px;border:none;border-radius:4px;background:none;cursor:pointer;font-size:14px}
+#cardPanel label:has(:checked){background:white;box-shadow:0 1px 4px #1233;color:var(--green);font-weight:600}
+#cardPanel label:focus-within{outline:2px solid var(--green)}
+#cardPanel input{position:absolute;width:1px;height:1px;opacity:0}
+.cardOptions label:has([name=theme]):before{content:'';width:12px;height:12px;border-radius:50%;background:#103f38;border:1px solid #173e3744}
+.cardOptions label:has([value=paper]):before{background:#fff9ea}
+.cardPreview{display:grid;place-items:center;width:min(100%,max(180px,calc(74dvh - 136px)));aspect-ratio:4/5;margin:auto;background:#edf5f1}
+.cardPreview>*{grid-area:1/1;width:100%;min-width:0;text-align:center}
+#cardSave{background:var(--green);color:white;text-decoration:none;border-radius:6px;min-height:44px;margin-top:12px}
+#cardSave svg{width:18px}
 dialog::backdrop{background:#092c2866}
 .dataHeading{display:flex;align-items:center;justify-content:space-between}
 #dataPanel p{font-size:14px;line-height:1.6;color:#48665e;margin:6px 0 14px}
