@@ -1,0 +1,1 @@
+const version="a0164139dfdc5fd4",mapVersion="1d045afbe65bc1f1",shell=["/","/globe-stand-180.png","/globe-stand-192.png","/manifest.webmanifest","/style.css?v=20","/credits.txt","/globe-stand-512.png","/app.js?v=21","/maps/catalog.json","/maps/CHN.json","/maps/world.json","/profile-points.json"],mapCount=279

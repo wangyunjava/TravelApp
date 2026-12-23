@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#106953">
+<title>足迹</title>
+<meta name="apple-mobile-web-app-title" content="足迹">
+<link rel="apple-touch-icon" sizes="180x180" href="/globe-stand-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/globe-stand-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css?v=20">
+<link rel="author" href="/credits.txt">
+<header>
+  <h1><button id="dataOpen" aria-haspopup="dialog" title="双击打开数据操作"><img src="/globe-stand-192.png" alt="">足迹</button></h1>
+  <nav aria-label="范围"><button id="china"><i data-lucide="map"></i>中国</button><button id="world"><i data-lucide="earth"></i>世界</button></nav>
+</header>
+<main>
+  <section id="mapView" aria-label="地图">
+    <div class="summary"><button id="mapBack" title="返回总览" hidden><i data-lucide="arrow-left"></i></button><div id="stats"></div></div>
+    <svg id="atlas" aria-label="足迹">
+      <defs>
+        <linearGradient id="land" x2="35%" y2="100%"><stop stop-color="#c5e7d8"/><stop offset="1" stop-color="#87bcae"/></linearGradient>
+        <linearGradient id="visited" x2="35%" y2="100%"><stop stop-color="#ffda82"/><stop offset="1" stop-color="#f68b32"/></linearGradient>
+      </defs>
+      <g></g>
+    </svg>
+    <div id="tip" aria-live="polite" hidden></div>
+    <div class="legend"><span></span>已点亮<span></span>未到访</div>
+    <div class="zoom"><button id="plus" title="放大"><i data-lucide="plus"></i></button><button id="minus" title="缩小"><i data-lucide="minus"></i></button><button id="reset" title="地图复位"><i data-lucide="locate-fixed"></i></button></div>
+  </section>
+  <aside id="listView" aria-label="列表" aria-hidden="true" inert>
+    <div class="heading"><button id="back" title="返回总览"><i data-lucide="arrow-left"></i></button><h2></h2><button id="filter" title="只看已点亮"><i data-lucide="bookmark-check"></i>已点亮</button></div>
+    <label><i data-lucide="search"></i><input id="search" type="search" aria-label="搜索地点"></label>
+    <div id="list"></div>
+  </aside>
+  <section id="profileView" aria-label="我的旅行档案" aria-hidden="true" inert>
+    <div class="profileHead">
+      <div class="profileIntro">
+        <div><h2>我的旅行足迹</h2><div class="explored">已探索世界 <strong id="worldPercent"></strong></div></div>
+        <img src="/globe-stand-512.png" alt="" loading="lazy">
+      </div>
+      <div class="metrics">
+        <div><strong id="countryTotal"></strong>国家和地区</div><div><strong id="cityTotal"></strong>城市</div>
+        <div><strong id="continentTotal"></strong>大洲</div><div><strong id="zoneTotal"></strong>时区</div>
+      </div>
+    </div>
+    <div class="profileBody">
+      <div><h3>探索进度</h3><div id="progressRows"></div><p id="progressNote"></p></div>
+      <div><h3>足迹之最</h3><div id="extremes"></div>
+        <button id="homeOpen" aria-haspopup="dialog"><i data-lucide="house"></i><span id="homeLabel"></span><i data-lucide="chevron-right"></i></button>
+        <div id="furthest"></div><p id="pointNote"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<nav class="views" aria-label="显示方式">
+  <button id="mapTab" aria-controls="mapView" aria-pressed="true"><i data-lucide="map"></i>地图</button>
+  <button id="listTab" aria-controls="listView" aria-pressed="false"><i data-lucide="list"></i>列表</button>
+  <button id="profileTab" aria-controls="profileView" aria-pressed="false"><i data-lucide="user-round"></i>我的</button>
+</nav>
+<dialog id="homePanel" aria-labelledby="homeTitle">
+  <div class="dataHeading"><h3 id="homeTitle">选择家乡</h3><button id="homeClose" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <label><i data-lucide="search"></i><input id="homeQuery" type="search" placeholder="搜索城市" aria-label="搜索家乡" autofocus></label>
+  <div id="homeResults"></div><button id="homeClear">清除家乡</button>
+</dialog>
+<div id="message" role="status" hidden></div>
+<div id="startup" role="status" style="position:fixed;top:25%;left:50%;transform:translateX(-50%);background:white;padding:16px;text-align:center;z-index:3">
+  <span id="startupText">正在加载足迹…</span>
+  <a href="/">重新加载</a>
+</div>
+<dialog id="dataPanel" aria-labelledby="dataTitle">
+  <div class="dataHeading"><h3 id="dataTitle">足迹数据</h3><button id="dataClose" aria-label="关闭" title="关闭"><i data-lucide="x"></i></button></div>
+  <p id="dataCount"></p>
+  <button id="backup"><i data-lucide="download"></i>本地备份</button>
+  <button id="restore"><i data-lucide="upload"></i>导入备份</button>
+  <input type="file" id="dataFile" accept=".json,application/json" hidden>
+  <p id="dataStatus" role="status"></p>
+  <p id="offlineStatus" role="status">正在准备离线缓存…</p>
+</dialog>
+<script src="/app.js?v=21" defer></script>
+</html>

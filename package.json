@@ -1,0 +1,23 @@
+{
+  "name": "journey-atlas-rw",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "maps": "node maps.js",
+    "build": "esbuild app.js --bundle --minify --target=es2018 --outfile=public/app.js && node offline-build.js",
+    "dev": "esbuild app.js --bundle --outfile=public/app.js --servedir=public --serve=127.0.0.1:5187",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
+  },
+  "devDependencies": {
+    "d3": "^7.9.2",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.94.0",
+    "mapshaper": "^0.8.23",
+    "opencc-js": "^1.4.2",
+    "playwright": "^1.66.1",
+    "three": "^0.187.0",
+    "tz-lookup": "^6.1.25",
+    "wrangler": "^4.176.0"
+  }
+}
