@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/globe-stand-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/globe-stand-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=22">
+<link rel="stylesheet" href="/style.css?v=24">
 <link rel="author" href="/credits.txt">
 <header>
   <h1><button id="dataOpen" aria-haspopup="dialog" title="双击打开数据操作"><img src="/globe-stand-192.png" alt="">足迹</button></h1>
@@ -26,7 +26,10 @@
     </svg>
     <div id="tip" aria-live="polite" hidden></div>
     <div class="legend"><span></span>已点亮<span></span>未到访</div>
-    <div class="zoom"><button id="plus" title="放大"><i data-lucide="plus"></i></button><button id="minus" title="缩小"><i data-lucide="minus"></i></button><button id="reset" title="地图复位"><i data-lucide="locate-fixed"></i></button></div>
+    <div class="zoom">
+      <button id="pinToggle" aria-label="显示图钉" aria-pressed="true" title="隐藏图钉"><i data-lucide="pin"></i><i data-lucide="pin-off"></i></button>
+      <button id="plus" title="放大"><i data-lucide="plus"></i></button><button id="minus" title="缩小"><i data-lucide="minus"></i></button><button id="reset" title="地图复位"><i data-lucide="locate-fixed"></i></button>
+    </div>
   </section>
   <aside id="listView" aria-label="列表" aria-hidden="true" inert>
     <div class="heading"><button id="back" title="返回总览"><i data-lucide="arrow-left"></i></button><h2></h2><button id="filter" title="只看已点亮"><i data-lucide="bookmark-check"></i>已点亮</button></div>
@@ -87,5 +90,5 @@
   <p id="dataStatus" role="status"></p>
   <p id="offlineStatus" role="status">正在准备离线缓存…</p>
 </dialog>
-<script src="/app.js?v=22" defer></script>
+<script src="/app.js?v=26" defer></script>
 </html>

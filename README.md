@@ -22,7 +22,7 @@ Distances are approximate straight-line distances based on city coordinates or r
 
 In **我的** (Profile), select **生成地图卡片**. Choose China or the world, then pick **松绿** (forest green) or **暖白** (warm white). Select **保存图片** to download a 1080 x 1350 PNG.
 
-The image is generated on your device. It shows highlighted provinces or countries, summary counts, and the local date. It does not include your hometown or a list of individual cities.
+The image is generated on your device. It shows highlighted provinces or countries, summary counts, and the local date. On the China map, use the pushpin button next to zoom to show or hide visited city locations on both the map and the exported card. Pins are on by default, and the browser remembers your choice. The world map and world card never show pins. Neither card identifies your hometown.
 
 ## Offline use
 

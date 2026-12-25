@@ -13,6 +13,11 @@ const clean=name=>name.toLowerCase().replace(/(?:广域市|市)$/,'')
 const countries=new Map(readFileSync('references/countryInfo.txt','utf8').split('\n').map(line=>line.split('\t').slice(0,2)))
 const byName=new Map(),byId=new Map(),points={}
 const wanted=new Set(Object.values(labels).map(clean))
+for(const {properties} of JSON.parse(readFileSync('references/places.json')).features){
+  if(!properties.NAME_ZH||!(properties.GEONAMESID>0)) continue
+  const name=clean(simplify(properties.NAME_ZH))
+  if(wanted.has(name)) byName.set(properties.ADM0_A3+'/'+name,[{point:null,id:String(properties.GEONAMESID),population:0}])
+}
 for(const province of catalog.CHN){
   for(const city of catalog[province.id]||[]) wanted.add(clean(city.name))
 }
@@ -30,12 +35,13 @@ for(const line of readFileSync('references/cities500/cities500.txt','utf8').spli
     byName.get(key).push(city)
   }
 }
+const cityIds={'EGY-1556':'361291','EGY-1538':'358619','EGY-1534':'349076','EGY-1530':'360829'}
 function locate(code,id,name,geometry){
   const center=geoCentroid(geometry)
-  const candidates=byName.get(code+'/'+clean(name))||[]
+  const candidates=(byName.get(code+'/'+clean(name))||[]).map(city=>city.point?city:{...city,point:byId.get(city.id)}).filter(city=>city.point)
   candidates.sort((first,second)=>second.population-first.population)
   const city=candidates.find(entry=>geoContains(geometry,entry.point))||candidates.find(entry=>geoDistance(center,entry.point)<0.025)
-  const point=byId.get(id.split(':')[1])||city?.point||center
+  const point=byId.get(cityIds[id]||id.split(':')[1])||city?.point||center
   assert(point.every(Number.isFinite),id)
   points[id]=point.map(value=>+value.toFixed(4))
   points[id].push(timezone(point[1],point[0]))

@@ -67,6 +67,8 @@ path.outgoing{pointer-events:none}
 .legend span+span{background:var(--land)}
 .zoom{right:22px;background:white;box-shadow:0 3px 12px #21444314;border-radius:7px}
 .zoom button{width:40px}
+#pinToggle[aria-pressed=true]{color:white;background:var(--green)}
+#pinToggle[aria-pressed=true] svg:last-child,#pinToggle[aria-pressed=false] svg:first-child{display:none}
 #tip,#message{z-index:2;background:var(--ink);color:white;padding:8px 14px;border-radius:6px;pointer-events:none}
 #message{position:fixed;top:20%;left:50%;transform:translateX(-50%)}
 aside{background:white;display:flex;flex-direction:column;min-height:0;width:100%;max-width:804px;justify-self:center;padding:20px 22px 0}

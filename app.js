@@ -3,9 +3,9 @@ import cityLabels from './city-labels.json'
 import cityOrder from './city-order.json'
 import citySearch from './city-search.json'
 import retiredPlaces from './retired-places.json'
-import {travelCard} from './travel-card.js'
-import {createIcons,Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus} from 'lucide'
-createIcons({icons:{Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus}})
+import {travelCard,pinImage} from './travel-card.js'
+import {createIcons,Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus,Pin,PinOff} from 'lucide'
+createIcons({icons:{Map,List,Earth,Plus,Minus,LocateFixed,ArrowLeft,BookmarkCheck,Search,Download,Upload,X,UserRound,House,ChevronRight,ImagePlus,Pin,PinOff}})
 const get=id=>document.getElementById(id)
 const svg=select('#atlas'), layer=svg.select('g')
 const search=get('search'),list=get('list'),tip=get('tip')
@@ -21,10 +21,11 @@ const domestic=()=>root==='CHN'
 const municipalities=new Set(['110000','120000','310000','500000','810000','820000'])
 const token=(owner,item)=>`${municipalities.has(owner)?'CHN':owner}/${item.id}`
 const retired=new Set(retiredPlaces)
+const canonicalCity=code=>code==='EGY/EGY-5494:360502'?'EGY/EGY-5494':code
 function readRecords(saved){
   return new Set(saved.filter(code=>!retired.has(code)).map(code=>{
     const owner=code.split('/')[0]
-    return municipalities.has(owner)?`CHN/${owner}`:code
+    return municipalities.has(owner)?`CHN/${owner}`:canonicalCity(code)
   }))
 }
 const recorded=(owner,item)=>records.has(token(owner,item))
@@ -309,11 +310,13 @@ function refresh(){
   get('filter').setAttribute('aria-pressed',onlyVisited)
   layer.selectAll('path:not(.outgoing)').classed('lit',lit).classed('current',item=>item.id===regionId(selected))
   layer.selectAll('.current').raise()
+  updatePins()
   renderList()
   if(!get('profileView').hasAttribute('inert')) renderProfile()
 }
 const pan=zoom().scaleExtent([1,24]).on('zoom',event=>{
   layer.attr('transform',event.transform)
+  positionPins(event.transform)
 })
 const constrain=pan.constrain()
 pan.constrain((transform,viewport,bounds)=>transform.k===1?zoomIdentity:constrain(transform,viewport,bounds))
@@ -323,6 +326,48 @@ document.addEventListener('dblclick',event=>{
 })
 const homeKey='atlas.home.v1'
 let profileCities,pointTable,home,profileVersion=0
+function loadPoints(){
+  if(!pointTable) pointTable=fetch('/profile-points.json?v=26').then(response=>{
+    if(!response.ok) throw Error()
+    return response.json()
+  }).catch(error=>{pointTable=null;throw error})
+  return pointTable
+}
+const pins=svg.append('g').attr('pointer-events','none').attr('aria-hidden','true')
+const pinToggle=get('pinToggle'),pinKey='atlas.pins.v1'
+let showPins=true
+try{showPins=localStorage.getItem(pinKey)!=='false'}catch{}
+pinToggle.onclick=()=>{
+  showPins=!showPins
+  try{localStorage.setItem(pinKey,String(showPins))}catch{notify('图钉设置仅本次有效')}
+  updatePins()
+}
+let pinProjection,pinVersion=0
+function positionPins(transform){
+  pins.attr('transform',transform)
+  pins.selectAll('image').attr('transform',`scale(${Math.min(0.5,1/transform.k)})`)
+}
+async function updatePins(){
+  const version=++pinVersion
+  pinToggle.hidden=!domestic()
+  pinToggle.setAttribute('aria-pressed',showPins)
+  pinToggle.title=showPins?'隐藏图钉':'显示图钉'
+  if(!showPins||!domestic()||!shapes.length||!pinProjection||!records.size){
+    pins.selectAll('*').remove()
+    return
+  }
+  const cities=visitedCities().filter(city=>city.china&&(!parent||city.code.startsWith(`${parent.id}/`)||regionId(city.id)===parent.id))
+  let points
+  try{points=await loadPoints()}catch{return}
+  if(version!==pinVersion) return
+  const markers=pins.selectAll('g').data(cities.filter(city=>points[city.id]),city=>city.id).join(enter=>{
+    const marker=enter.append('g').attr('class','city-pin')
+    marker.append('image').attr('href',pinImage).attr('x',-4).attr('y',-25.5).attr('width',20).attr('height',28)
+    return marker
+  })
+  markers.attr('data-city',city=>city.name).attr('transform',city=>`translate(${pinProjection(points[city.id])})`)
+  positionPins(svg.property('__zoom')||zoomIdentity)
+}
 function profileCatalog(){
   const cities=[]
   for(const province of catalog.CHN){
@@ -392,7 +437,10 @@ async function previewCard(cities,countries){
     const metrics=china?
       [['省级地区',marked.size],['城市',cities.filter(city=>city.china).length],['点亮比例',`${Math.round(100*marked.size/catalog.CHN.length)}%`]]:
       [['国家和地区',marked.size],['城市',cities.length],['大洲',new Set(countries.map(item=>item.group)).size]]
-    image.src=travelCard(scope,theme,regions,marked,metrics)
+    const points=china&&showPins?await loadPoints():null
+    if(version!==cardVersion||!cardPanel.open) return
+    const locations=points?cities.filter(city=>city.china).map(city=>points[city.id]).filter(Boolean):[]
+    image.src=travelCard(scope,theme,regions,marked,metrics,locations)
     image.alt=metrics.map(([label,value])=>`${label} ${value}`).join('，')
     saveLink.href=image.src
     saveLink.download=china?'我的中国足迹.png':'我的世界足迹.png'
@@ -401,20 +449,23 @@ async function previewCard(cities,countries){
   }catch{status.textContent='地图加载失败，请重新打开卡片。'}
 }
 get('cardClose').onclick=()=>cardPanel.close()
-async function renderProfile(){
-  const version=++profileVersion
+function visitedCities(){
   if(!profileCities) profileCities=profileCatalog()
-  const savedHome=localStorage.getItem(homeKey)
-  home=profileCities.find(city=>city.code===savedHome)
-  get('homeLabel').textContent=home?`家乡 · ${home.name}`:'设置家乡'
   const seen=new Set()
-  const cities=profileCities.filter(city=>{
+  return profileCities.filter(city=>{
     if(!records.has(city.code)) return false
     const identity=city.china?city.name.replace(/市$/,''):city.code
     if(seen.has(identity)) return false
     seen.add(identity)
     return true
   })
+}
+async function renderProfile(){
+  const version=++profileVersion
+  const cities=visitedCities()
+  const savedHome=canonicalCity(localStorage.getItem(homeKey))
+  home=profileCities.find(city=>city.code===savedHome)
+  get('homeLabel').textContent=home?`家乡 · ${home.name}`:'设置家乡'
   const countries=catalog.world.filter(country=>count(country.id)>0)
   cardPanel.onchange=()=>previewCard(cities,countries)
   get('cardOpen').onclick=()=>{
@@ -446,11 +497,7 @@ async function renderProfile(){
   get('extremes').textContent=cities.length?'正在计算…':'还没有点亮的城市'
   if(!cities.length) return
   try{
-    if(!pointTable) pointTable=fetch('/profile-points.json?v=19').then(response=>{
-      if(!response.ok) throw Error()
-      return response.json()
-    })
-    const points=await pointTable
+    const points=await loadPoints()
     if(version!==profileVersion) return
     const located=cities.filter(city=>points[city.id])
     if(!located.length) throw Error()
@@ -472,7 +519,6 @@ async function renderProfile(){
     }
     get('pointNote').textContent='方位和直线距离按城市或地区中心估算，时区按当前 UTC 时差统计。'
   }catch{
-    pointTable=null
     get('zoneTotal').textContent='—'
     get('extremes').textContent='位置数据加载失败，请重新打开此页。'
   }
@@ -508,6 +554,7 @@ function draw(){
   const viewport=[[10,12],[width-10,height-12]]
   const geometry={type:'GeometryCollection',geometries:shapes.map(item=>item.geometry)}
   projection.fitExtent(viewport,geometry)
+  pinProjection=domestic()?projection:null
   const path=geoPath(projection)
   pan.extent(viewport).translateExtent(path.bounds(geometry))
   svg.call(pan.transform,zoomIdentity)
@@ -515,6 +562,7 @@ function draw(){
     .classed('current',item=>item.id===regionId(selected))
     .on('click',(_,item)=>pickMap(item))
   layer.selectAll('.current').raise()
+  updatePins()
 }
 async function navigate(mode,item=null){
   const version=++request
@@ -578,6 +626,7 @@ async function start(){
   }
   for(const country of catalog.world){
     worldRows[country.id]=cityOrder[country.id].filter(id=>{
+      if(id==='EGY-5494:360502') return false
       if(id.includes(':')||country.id==='JPN') return true
       return !/国家公园|群岛|冰原|环礁|浅滩|中立区|海军基地|岛$|缓冲区|埃斯佩兰萨站/.test(cityLabels[id])
     }).map(id=>{
@@ -611,7 +660,14 @@ async function start(){
   get('back').onclick=get('mapBack').onclick=()=>navigate(root)
   get('filter').onclick=()=>{onlyVisited=!onlyVisited;refresh()}
   search.oninput=()=>{list.scrollTop=0;renderList()}
-  window.onstorage=event=>{if(event.key===storage){records=readRecords(JSON.parse(event.newValue||'[]'));refresh()}}
+  window.onstorage=event=>{
+    if(event.key===storage){records=readRecords(JSON.parse(event.newValue||'[]'));refresh()}
+    if(event.key===pinKey){
+      showPins=event.newValue!=='false'
+      updatePins()
+      if(cardPanel.open) cardPanel.onchange()
+    }
+  }
   if(window.ResizeObserver) new ResizeObserver(draw).observe(svg.node())
   else window.addEventListener('resize',draw)
   navigate('CHN')

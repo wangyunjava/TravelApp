@@ -5,7 +5,34 @@ const palettes={
   paper:['#fff9ea','#173d3d','#506d68','#c6d8d0','#c34e32','#f3ead5']
 }
 
-export function travelCard(scope,theme,regions,marked,metrics){
+const pin=document.createElement('canvas')
+pin.width=160
+pin.height=224
+const brush=pin.getContext('2d')
+brush.scale(4,4)
+brush.translate(8,51)
+function oval(left,top,width,height,color){
+  brush.beginPath()
+  brush.ellipse(left,top,width,height,0,0,2*Math.PI)
+  brush.fillStyle=color
+  brush.fill()
+}
+oval(4,1,7,2,'#69382040')
+brush.rotate(.36)
+brush.fillStyle='#363b46'
+brush.fill(new Path2D('M0 0L-2 -33H2Z'))
+brush.fillStyle='#e5eef1'
+brush.fill(new Path2D('M0 -3L-1 -32H.4Z'))
+brush.fillStyle='#a41324'
+brush.fill(new Path2D('M-10 -42H10L8 -30L15 -22Q0 -16 -15 -22L-8 -30Z'))
+brush.fillStyle='#ff5448'
+brush.fill(new Path2D('M-7 -41L-3 -40L-3 -30L-8 -22L-12 -23L-6 -30Z'))
+oval(0,-43,13,5,'#bd1829')
+oval(0,-45,13,4,'#ff4b40')
+oval(-3,-46,7,1,'#ffb3a2')
+export const pinImage=pin.toDataURL()
+
+export function travelCard(scope,theme,regions,marked,metrics,locations){
   const china=scope==='CHN'
   const canvas=document.createElement('canvas')
   canvas.width=1080
@@ -79,6 +106,12 @@ export function travelCard(scope,theme,regions,marked,metrics){
     context.arc(left,top,5,0,2*Math.PI)
     context.fillStyle=accent
     context.fill()
+  }
+  if(china){
+    for(const location of locations){
+      const [left,top]=projection(location)
+      context.drawImage(pin,left-6,top-38.25,30,42)
+    }
   }
   rule(1052)
   metrics.forEach(([label,value],index)=>{

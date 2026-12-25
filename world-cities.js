@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs'
-import {geoBounds,geoContains} from 'd3'
+import {geoBounds,geoContains,geoCircle} from 'd3'
 import assert from 'node:assert/strict'
 import {Converter} from 'opencc-js'
 
@@ -12,25 +12,37 @@ const places=new Map(catalog.world.map(item=>[item.id,[]]))
 const capitals=new Map(JSON.parse(readFileSync('references/capitals.json')).map(item=>[item.cca3,item.capital]))
 const major=new Map()
 for(const line of readFileSync('references/major/cities15000.txt','utf8').split('\n')){
-  const [id,,ascii,,lat,lon,,kind,iso,,,,,,population]=line.split('\t')
+  const [id,local,ascii,aliases,lat,lon,,kind,iso,,,,,,population]=line.split('\t')
   const code=({SS:'SDS',XK:'KOS',AX:'ALD',PS:'PSX',EH:'SAH'})[iso]||countries.get(iso)
   if(!places.has(code)||kind==='PPLX') continue
   if(!major.has(code)) major.set(code,[])
-  major.get(code).push({id,ascii,point:[+lon,+lat],capital:kind==='PPLC',population:+population})
+  major.get(code).push({id,local,ascii,aliases,kind,point:[+lon,+lat],capital:kind==='PPLC',population:+population})
 }
 const chinese=name=>name && /^[\p{Script=Han}·]+$/u.test(name) && !/[省縣县区區郡邦]$/u.test(name)
+const egyptTowns={
+  '352736':['马萨阿拉姆','EGY-1556'],'6692512':['艾尔古纳','EGY-1556'],
+  '358245':['达哈卜','EGY-1557'],'347702':['塔巴','EGY-1557'],'350893':['努韦巴','EGY-1557'],
+  '362041':['阿布辛贝','EGY-1548'],'347863':['西瓦','EGY-1540'],'361612':['阿拉曼','EGY-1540'],
+  '7799991':['新开罗','EGY-1533'],'353219':['十月六日城','EGY-1544']
+}
 for(const line of readFileSync('references/cities500/cities500.txt','utf8').split('\n')){
   const [id,local,ascii,aliases,lat,lon,,kind,iso,,,,,,population]=line.split('\t')
   const bucket=places.get(({SS:'SDS',XK:'KOS',AX:'ALD'})[iso]||countries.get(iso))
   if(!bucket || !['PPL','PPLA','PPLA2','PPLA3','PPLA4','PPLC','PPLG'].includes(kind)) continue
   const translated=aliases.split(',').find(chinese)
-  bucket.push({point:[+lon,+lat],name:translated||ascii||local,score:kind==='PPLC'?1e10:+population,translated:Boolean(translated)})
+  if(iso==='EG'&&egyptTowns[id]&&!major.get('EGY').some(city=>city.id===id)){
+    major.get('EGY').push({id,local,ascii,aliases,kind,point:[+lon,+lat],capital:false,population:+population})
+  }
+  bucket.push({id,point:[+lon,+lat],name:translated||ascii||local,score:kind==='PPLC'?1e10:+population,translated:Boolean(translated)})
 }
+const naturalNames=new Map()
 for(const {properties,geometry} of JSON.parse(readFileSync('references/places.json')).features){
   const bucket=places.get(properties.ADM0_A3)
   if(!bucket) continue
   const translated=chinese(properties.NAME_ZH)
-  bucket.push({point:geometry.coordinates,name:translated?properties.NAME_ZH:properties.NAME,score:properties.POP_MAX,translated})
+  const id=properties.GEONAMESID>0?String(properties.GEONAMESID):undefined
+  if(id) naturalNames.set(id,[properties.NAME_EN,properties.NAME,translated?simplify(properties.NAME_ZH):null,properties.NAME_ZHT].filter(Boolean))
+  bucket.push({id,point:geometry.coordinates,name:translated?properties.NAME_ZH:properties.NAME,score:properties.POP_MAX,translated})
 }
 const labels={
   'KOR-2507':'釜山','KOR-2510':'济州','KOR-2495':'仁川','KOR-2498':'水原','KOR-2503':'大田',
@@ -59,6 +71,7 @@ const labels={
   'MYS-4833':'维多利亚','IND-2443':'卡瓦拉蒂','FRA-4602':'马穆楚'
 }
 const missing=[]
+const representatives={}
 for(const [code,bucket] of places){
   const used=new Set(catalog[code].map(item=>labels[item.id]).filter(Boolean))
   bucket.sort((first,second)=>second.score-first.score)
@@ -79,6 +92,7 @@ for(const [code,bucket] of places){
     }
     const translation=!best.translated && bucket.find(city=>city.translated&&Math.abs(city.point[0]-best.point[0])<0.04&&Math.abs(city.point[1]-best.point[1])<0.04&&inside(city)&&!used.has(city.name))
     labels[id]=simplify(translation?translation.name:best.name)
+    if(best.id) representatives[id]=best.id
     used.add(labels[id])
   }
 }
@@ -119,12 +133,22 @@ const extra={
 const destinations=JSON.parse(readFileSync('destinations.json','utf8'))
 const cityNames={'DEU-1572:2886242':'科隆','USA-3558:5101798':'纽瓦克','AUS-2660':'霍巴特','ESP-5849':'瓦伦西亚','IDN-1796':'巴淡','HND-641':'罗阿坦'}
 const aliases={
+  '卢克索':'乐蜀 樂蜀 Luxor','塞得港':'塞德港 Port Said','西瓦':'Siwa Siwah','阿拉曼':'阿莱曼 El Alamein','努韦巴':'Nuweiba',
+  '赫尔格达':'洪加达 洪加達 胡尔加达 赫嘎达 赫爾格達 Hurghada Hurgada Al Ghardaqah','沙姆沙伊赫':'沙姆谢赫 Sharm el Sheikh Sharm el-Sheikh','达哈卜':'达哈布 Dahab','艾尔古纳':'埃尔古纳 El Gouna','马萨阿拉姆':'马尔萨阿拉姆 Marsa Alam',
   '科隆':'Cologne Köln Koeln','纽瓦克':'纽华克 Newark','霍巴特':'荷巴特 Hobart','瓦伦西亚':'巴伦西亚 Valencia','卧龙岗':'伍伦贡 Wollongong','哈密尔顿':'汉密尔顿 Hamilton',
   '普吉':'Phuket','芭提雅':'芭堤雅 Pattaya','东京':'Tokyo','大阪':'Osaka','京都':'Kyoto','曼谷':'Bangkok','罗马':'Rome Roma','米兰':'Milan','莫斯科':'Moscow','圣彼得堡':'Saint Petersburg'
 }
 const searchNames={}
 const order={}
 const audit=[]
+const added=new Map(),unmatched=[]
+const retired=new Set(JSON.parse(readFileSync('retired-places.json','utf8')))
+const normalize=name=>name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[\s.'’·-]/g,'').replace(/市$/,'')
+function addAliases(key,values){
+  const terms=new Set([searchNames[key],...values].filter(Boolean).map(value=>value.toLowerCase()))
+  terms.delete(labels[key].toLowerCase())
+  if(terms.size) searchNames[key]=[...terms].join(' ')
+}
 for(const {id:code} of catalog.world){
   const regions=load(code)
   const cities=major.get(code)||[]
@@ -132,6 +156,7 @@ for(const {id:code} of catalog.world){
   const ranked=new Set(capitalRegions[code]?[capitalRegions[code][0]]:[])
   for(const city of cities){
     const region=regions.find(item=>geoContains(item.geometry,city.point))
+    city.region=region?.id
     if(region) ranked.add(region.id)
   }
   order[code]=[...new Set([...ranked,...regions.map(item=>item.id)])]
@@ -160,19 +185,68 @@ for(const {id:code} of catalog.world){
     ids.add(key)
   }
   const english=new Map(cities.map(city=>[city.id,city.ascii]))
+  if(code==='EGY'){
+    for(const [key,name] of Object.entries({'EGY-1556':'赫尔格达','EGY-1534':'舒卜拉海迈','EGY-1530':'大迈哈莱'})){
+      names.delete(labels[key])
+      searchNames[key]=labels[key].toLowerCase()
+      labels[key]=name
+      names.set(name,key)
+    }
+    representatives['EGY-1538']='358619'
+    representatives['EGY-1556']='361291'
+  }
   for(const [name,id] of names){
     const alternate=aliases[name]||english.get(id.split(':')[1])
-    if(alternate) searchNames[id]=alternate.toLowerCase()
+    if(alternate) addAliases(id,[alternate])
   }
-  const preferred=(priority[code]||[]).map(name=>names.get(name)).filter(Boolean)
+  const indexed=new Map(),known=new Map()
+  for(const [name,key] of names){
+    const cityId=key.split(':')[1]||representatives[key]
+    if(cityId) indexed.set(cityId,key)
+    known.set(normalize(name),key)
+  }
+  for(const city of cities){
+    if(code==='CHN'||!/^PPL(?:A[2-5]?|C|G)?$/.test(city.kind)) continue
+    const natural=naturalNames.get(city.id)||[]
+    const translations=[...natural,...city.aliases.split(',')].filter(chinese)
+    const simplified=translations.map(name=>simplify(name))
+    const terms=[city.ascii,city.local,...natural,...simplified,...translations]
+    const existing=indexed.get(city.id)||terms.map(term=>known.get(normalize(term))).find(Boolean)
+    if(existing){
+      if(indexed.has(city.id)||existing.split(':')[0]===city.region||!city.region) addAliases(existing,terms)
+      continue
+    }
+    const custom=egyptTowns[city.id]
+    if(!custom&&!city.capital&&city.kind!=='PPLA'&&city.population<100000&&(!simplified.length||city.population<30000)) continue
+    if(custom) city.region=custom[1]
+    if(!city.region){
+      const samples=geoCircle().center(city.point).radius(.027).precision(30)().coordinates[0]
+      const nearby=regions.filter(item=>samples.some(point=>geoContains(item.geometry,point)))
+      if(nearby.length!==1){unmatched.push([code,city.ascii]);continue}
+      city.region=nearby[0].id
+    }
+    const key=`${city.region}:${city.id}`
+    if(retired.has(`${code}/${key}`)) continue
+    const name=custom?.[0]||simplified[0]||city.ascii
+    names.set(name,key)
+    known.set(normalize(name),key)
+    labels[key]=name
+    addAliases(key,[...terms,aliases[name]])
+    added.set(code,(added.get(code)||0)+1)
+  }
+  const preferred=(code==='EGY'?['亚历山大港','吉萨','赫尔格达','卢克索','阿斯旺','沙姆沙伊赫','达哈卜','马萨阿拉姆','艾尔古纳','西瓦','阿布辛贝','阿拉曼','塔巴','努韦巴']:priority[code]||[]).map(name=>names.get(name)).filter(Boolean)
   assert(source.featured.every(id=>ids.has(id)),code)
-  order[code]=[...new Set([first,...source.featured,...preferred,...names.values()])]
+  order[code]=[...new Set([first,...(code==='EGY'?preferred:[]),...source.featured,...preferred,...names.values()])]
   assert(regions.every(item=>order[code].includes(item.id)),code)
   assert.equal(new Set(order[code].map(id=>labels[id])).size,order[code].length,code+': '+labels[first])
   const expected=capitals.get(({SDS:'SSD',KOS:'UNK',PSX:'PSE',ALD:'ALA',SAH:'ESH'})[code]||code)
   audit.push([code,expected?.join('/'),cities.find(city=>city.capital)?.ascii,labels[order[code][0]]])
 }
-for(const token of JSON.parse(readFileSync('retired-places.json','utf8'))){
+console.log('Added',added.size,[...added.values()].reduce((sum,num)=>sum+num,0),'outside boundaries',unmatched.length,unmatched.slice(0,15))
+assert.equal(labels['EGY-1556'],'赫尔格达')
+assert(Object.keys(egyptTowns).every(id=>labels[`${egyptTowns[id][1]}:${id}`]===egyptTowns[id][0]))
+assert(searchNames['EGY-1556'].includes('hurghada'))
+for(const token of retired){
   const [code,id]=token.split('/')
   assert(!order[code].includes(id),token)
 }
